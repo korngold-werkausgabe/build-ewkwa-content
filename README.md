@@ -56,6 +56,7 @@ The project expects the following folders in the **project root**:
 ├── Konkordanzen/                    # Concordance CSV files
 ├── Quellen/                         # Source/manuscript XML files
 ├── Druckfahnen/                     # (Optional) galley proofs / proof sheets
+├── Bandkontext/                     # (Optional) context_<edition_id>.json + generated <edition_id>.map
 └── build-xar/                       # (Auto-generated) output directory for XAR files
 ```
 
@@ -181,6 +182,50 @@ What happens:
 After a successful build:
 - `build-xar/*.xar` - Final Edirom edition (deployable)
 - `build-xar/prepare-content.log` - Build log with error messages
+
+## QR Code Map
+
+`build-qr-map/context_json_to_map.py` turns the context JSON of a volume into a map file for the
+[QR code resolver](https://github.com/korngold-werkausgabe/qr-code-resolver) (nginx). It is independent of the
+Edirom build.
+
+```bash
+# From the project root: converts every Bandkontext/context_*.json into Bandkontext/<edition_id>.map
+python3 build-ewkwa-content/build-qr-map/context_json_to_map.py
+```
+
+**Options.** None of them is required. Relative paths are resolved against the current working directory, so run the script from the root of the edition repository (as the CI does).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--context_path` | `Bandkontext` | A context JSON **file** or a **folder**. For a folder, every `context_*.json` directly in it is converted (not in subfolders); other files are ignored. A folder without any `context_*.json` is not an error: a warning is printed, nothing is written, exit status 0. A path that does not exist is an error. |
+| `--output_path` | the folder of each context JSON | Folder the map files are written to. It is created if it does not exist. |
+| `--frbr_path` | `frbr-tree.xml` | Reserved for reading the Edirom URL from the FRBR tree. **Not used yet**: the file is neither read nor required to exist (see `TODO` in `get_edirom_url()`). |
+
+**Implicit names and values** (not configurable):
+
+- Input file name: must be `context_<edition_id>.json`, also when a single file is given with `--context_path`.
+  Any other name is an error.
+- `edition_id`: taken from that file name: `context_b1-6.json` → `b1-6`.
+- Output file name: always `<edition_id>.map` (e.g. `b1-6.map`) in the output folder; an existing file is overwritten.
+- QR code host: `https://qr.korngold-werkausgabe.de` (constant `QR_BASE_URL`); QR code URLs with another host are an error.
+- Edirom URL: placeholder `https://korngold-werkausgabe.de/edition/<edition_id>/edirom` until it can be read from `frbr-tree.xml`.
+
+**Map content:**
+
+- Every entry in `double_pages` with a `qr_code.url` becomes one line; entries without a QR code are left out.
+- Key: the path of the QR code URL (after `https://qr.korngold-werkausgabe.de`).
+- Target: `{edirom_url}?edition={edition_id}&work={work_id}&connection={connection_id};`
+  (`work` only if `work_id` is not empty). The Edirom URL is a placeholder for now (see `TODO` in the script).
+- Errors (wrong QR host, missing `connection_id`, duplicate short URL, …) exit with status 1 and write nothing.
+
+```
+/b1-6/001 https://korngold-werkausgabe.de/edition/b1-6/edirom?edition=b1-6&work=1234&connection=abcd;
+```
+
+The generated `.map` files are not committed: the edition repository's CI generates them, checks them with the
+resolver's `check-targets` and keeps them as a job artifact.
+`
 
 ## Development
 

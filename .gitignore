@@ -29,5 +29,6 @@ venv/
 Thumbs.db
 
 *.json
+!build-qr-map/tests/data/*.json
 .env
 *.xpr

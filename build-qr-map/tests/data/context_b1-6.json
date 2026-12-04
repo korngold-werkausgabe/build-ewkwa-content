@@ -1,0 +1,58 @@
+{
+    "comment": "bla",
+    "double_pages": [
+        {
+            "page_labels": [
+                "1",
+                "2"
+            ],
+            "work_id": "1234",
+            "connection_id": "abcd",
+            "qr_code": {
+                "url": "https://qr.korngold-werkausgabe.de/b1-6/001"
+            },
+            "plists": {
+                "auto": {
+                    "all": "doc1.xml#1#2#3 doc2.xml#1#2#3",
+                    "en": "doc1.xml#1#2#3 doc2.xml#1#2#3 doc3.xml#1"
+                },
+                "manual": {
+                    "de": "www.test.de doc9.xml#5",
+                    "en": "www.test.com doc9.xml#5"
+                }
+            },
+            "comment": "bla"
+        },
+        {
+            "page_labels": [
+                "3",
+                "4"
+            ],
+            "work_id": "1234",
+            "connection_id": "efgh",
+            "qr_code": {
+                "url": "https://qr.korngold-werkausgabe.de/b1-6/002"
+            },
+            "plists": {
+                "auto": {
+                    "all": "doc1.xml#1#2#3 doc2.xml#1#2#3"
+                },
+                "manual": {
+                    "all": "doc9.xml#5",
+                    "en": "wwww.test.com doc9.xml#5"
+                }
+            },
+            "comment": "bla"
+        },
+        {
+            "page_labels": [
+                "5",
+                "6"
+            ],
+            "work_id": "",
+            "connection_id": "ijkl",
+            "plists": {},
+            "comment": "no QR code: not part of the map"
+        }
+    ]
+}
