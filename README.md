@@ -56,7 +56,7 @@ The project expects the following folders in the **project root**:
 ├── Konkordanzen/                    # Concordance CSV files
 ├── Quellen/                         # Source/manuscript XML files
 ├── Druckfahnen/                     # (Optional) galley proofs / proof sheets
-├── Bandkontext/                     # (Optional) context_<edition_id>.json + generated <edition_id>.map
+├── Bandkontext/                     # (Optional) context_<edition_id>.json (plists.auto filled by CI) + generated <edition_id>.map
 └── build-xar/                       # (Auto-generated) output directory for XAR files
 ```
 
@@ -226,6 +226,61 @@ python3 build-ewkwa-content/build-qr-map/context_json_to_map.py
 The generated `.map` files are not committed: the edition repository's CI generates them, checks them with the
 resolver's `check-targets` and keeps them as a job artifact.
 `
+
+## Context Plists (automatic concordance per double page)
+
+`build-context-plists/fill_context_plists.py` fills `plists.auto` of every double page in
+`Bandkontext/context_<edition_id>.json` with the measures of all sources that belong to the pages of that double page.
+These plists are the basis for the Edirom connections of the double pages.
+
+```bash
+# From the project root: updates every Bandkontext/context_*.json in place
+python3 build-ewkwa-content/build-context-plists/fill_context_plists.py
+```
+
+**Inputs:**
+
+- The measured edition: the only `Quellen/Vertaktung_*.xml` (or `--edition_path`). Every `<pb n="…">` starts a page;
+  all `<measure>` elements up to the next `<pb>` belong to it (across `<mdiv>` boundaries).
+- The concordances: every `*.xml` in `Konkordanzen/`. **The edition must be one of the `<source>` elements of each
+  `<connection>`** (`source-target` = root `xml:id` of the edition). Connections are found via the measure ids of the
+  edition, not via `@n`, so measure numbers that restart in every movement are no problem.
+- The source files in `Quellen/`: `source-target` is resolved to the file whose root element has that `xml:id`.
+
+**Result per double page:**
+
+```json
+"plists": {
+    "auto":   { "all": "Vertaktung_b1-6.xml#m1#m2 edirom-source_A.xml#a1#a2 edirom-source_B.xml#b1" },
+    "manual": { "de": "…", "en": "…" }
+}
+```
+
+- Ids of the same file are merged into one entry (`file.xml#id1#id2`); files keep the order of their first appearance.
+- `plists.auto` belongs to the script: it is created or **replaced as a whole** (other language keys under `auto`
+  disappear). `plists.manual` and all other keys are never touched.
+- A file is only rewritten if its content changes (4-space indent, UTF-8, `\n` at the end).
+
+**Errors and warnings:**
+
+- Error (exit 1, nothing is written): a page label that is not a `pb/@n` of the edition or occurs more than once,
+  a double page without `page_labels`, a `source-target` without a matching file in `Quellen/`, more than one or no
+  `Vertaktung_*.xml`, invalid XML/JSON.
+- Warning (exit 0): a measure of the edition without connection.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--context_path` | `Bandkontext` | A context JSON file or a folder with `context_*.json`. |
+| `--edition_path` | the only `Quellen/Vertaktung_*.xml` | The measured edition. |
+| `--conc_path` | `Konkordanzen` | A concordance XML file or a folder with `*.xml`. |
+| `--sources_path` | `Quellen` | Folder with the source XML files. |
+| `--check` | off | Write nothing; exit 1 if a context JSON is not up to date. |
+
+**CI.** In the edition repository the job `fill-context-plists` runs the script on every pipeline on `dev`/`main` and
+commits a changed context JSON back with `git push -o ci.skip` (no new pipeline, so no loop). It needs a project
+access token in the CI/CD variable `CONTEXT_PUSH_TOKEN`; see [build-context-plists/TODO.md](build-context-plists/TODO.md).
+
+Tests: `cd build-context-plists && python3 -m unittest discover tests`
 
 ## Development
 
