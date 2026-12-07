@@ -115,6 +115,7 @@ def build_edirom(frbr_json: dict):
     """
     edition_name = frbr_json['edition_name']
     vol_slug = frbr_json['vol_slug']
+    vol_slug = frbr_json['editon_id']
 
     works_wrapper = etree.Element('{%s}works' % vars.NAMESPACES['edirom'], nsmap={None: vars.NAMESPACES['edirom']})
     
@@ -147,8 +148,7 @@ def build_edirom(frbr_json: dict):
                             nav_output = _build_nav(nav_id, vol_slug, sub_div)
 
                     ## CONC ##
-                    conc_ids = []
-                    conc_ids.append(utils._get_matching_entry(relation['plist'], 'conc'))
+                    conc_ids = utils._get_matching_entries(relation['plist'], 'conc')
                     if len(conc_ids) > 0:
                         print(f"\t[INFO] Found conc_ids: {conc_ids}")
                         conc_ids = [c.strip('#') for c in conc_ids if c]
@@ -191,7 +191,7 @@ def build_edirom(frbr_json: dict):
 
         result = subprocess.run([
             'xsltproc',
-            '--stringparam', 'editionId', f"ewk_{vol_slug}",
+            '--stringparam', 'editionId', edition_id,
             '--stringparam', 'editionName', edition_name,
             '--stringparam', 'editionPrefsPath', edition_prefs_path,
             '--stringparam', 'editionWorksPath', str(works_file_path.resolve()),

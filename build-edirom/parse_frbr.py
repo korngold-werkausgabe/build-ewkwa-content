@@ -314,6 +314,7 @@ def write_frbr_to_json(frbr_path: Path) -> dict:
     frbr_map = {
         "vol_slug": "",
         "edition_name": "",
+        "edition_id": "",
         "work_list": [],
         "manifestation_list": []
     }
@@ -323,6 +324,7 @@ def write_frbr_to_json(frbr_path: Path) -> dict:
         root = tree.getroot()
 
         frbr_map["vol_slug"] = _first_text(root, '/mei:mei/mei:meiHead/mei:fileDesc/mei:pubStmt/mei:identifier[@type="volSlug"]/text()')
+        frbr_map["edition_id"] = _first_text(root, '/mei:mei/mei:meiHead/mei:fileDesc/mei:pubStmt/mei:identifier[@type="ediromEditionID"]/text()')
         frbr_map["edition_name"] = _first_text(root, '/mei:mei/mei:meiHead/mei:fileDesc/mei:titleStmt/mei:title[@type="volume"]/text()')
 
         top_level_works = root.xpath('/mei:mei/mei:meiHead/mei:workList/mei:work', namespaces=vars.NAMESPACES)
