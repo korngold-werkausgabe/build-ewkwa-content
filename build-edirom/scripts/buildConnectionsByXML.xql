@@ -64,10 +64,11 @@ return
       </names>
       {
         for $concId in tokenize($concIds, ',')[string-length(normalize-space(.)) > 0]
+          let $trimmedConcId := normalize-space($concId)
           let $concordance := (
             for $doc in $concCollection
             let $root := $doc/*[1]
-            where $root/@xml:id = $concId
+            where $root/@xml:id = $trimmedConcId
             return $root
           )[1]
         return
